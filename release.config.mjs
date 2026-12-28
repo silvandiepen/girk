@@ -19,12 +19,6 @@ export default {
     [
       "@semantic-release/npm",
       {
-        pkgRoot: "packages/girk-cli",
-      },
-    ],
-    [
-      "@semantic-release/npm",
-      {
         pkgRoot: "packages/girk",
       },
     ],
@@ -33,6 +27,7 @@ export default {
       "@semantic-release/git",
       {
         assets: [
+          "package-lock.json",
           "packages/girk/package.json",
           "packages/girk-sdk/package.json",
           "packages/girk-cli/package.json",

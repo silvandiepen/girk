@@ -35,6 +35,7 @@ export interface Project {
   script?: string | string[] | ProjectScriptEntry[];
   scriptModule?: string | string[];
   groupTags?: boolean;
+  relatedPagesLimit?: number | string;
   copyFiles?: string | string[];
   search?: boolean;
   searchSharding?: ProjectSearchSharding;
@@ -214,7 +215,7 @@ export interface buildHtmlArgs {
   relatedPages?: File[];
   parentPage?: File;
   searchContext?: SearchContext;
-  config: Payload["settings"]["config"];
+  config: Settings["config"];
   has: {
     table: boolean;
     header: boolean;

@@ -12,14 +12,14 @@ const readPackage = (path: string) =>
   };
 
 describe("published package dependencies", () => {
-  it("keeps CLI packages on the latest SDK template version", () => {
+  it("keeps CLI packages on the same SDK version as the release", () => {
     for (const packagePath of [
       "packages/girk/package.json",
       "packages/girk-cli/package.json",
     ]) {
       const packageJson = readPackage(packagePath);
 
-      expect(packageJson.dependencies?.["girk-sdk"]).toBe("latest");
+      expect(packageJson.dependencies?.["girk-sdk"]).toBe(readPackage("packages/girk-sdk/package.json").version);
     }
   });
 });

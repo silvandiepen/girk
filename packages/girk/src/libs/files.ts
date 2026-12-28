@@ -1,11 +1,10 @@
-import { readdir } from "fs/promises";
-import { extname, resolve, basename, join } from "path";
-import { statSync } from "fs";
+import { readdir, stat } from "fs/promises";
+import { extname, resolve, basename } from "path";
 import { renderEjs } from "@/libs/render";
 
-import { asyncForEach, getFileData, renamePath } from "@/libs/utils";
+import { mapFiles, getFileData, renamePath } from "@/libs/utils";
 
-import { File, buildHtmlArgs, FileType, Dirent, Archive } from "@/types";
+import { File, buildHtmlArgs, FileType, Archive } from "@/types";
 import { fixLangInPath, getLangFromFilename } from "@/libs/language";
 import { removeTitle } from "@/libs/helpers";
 import { buildSectionStyle } from "@/libs/section-style";
@@ -15,11 +14,7 @@ import { buildSectionStyle } from "@/libs/section-style";
 	Get all files and folders from the input
 */
 export const fileId = (path: string): string =>
-  fixLangInPath(path, false)
-    .replace(/\//g, "-")
-    .substring(1)
-    .split(".")[0]
-    .toLowerCase();
+  fixLangInPath(path, false).replace(/\//g, "-").substring(1).split(".")[0].toLowerCase();
 
 export const isHomePath = (path: string): boolean => {
   const fileName = basename(path, extname(path)).split(":")[0].toLowerCase();
@@ -29,81 +24,63 @@ export const isHomePath = (path: string): boolean => {
 
 export const getFileTree = async (
   dir: string,
-  filter: string[] = null
+  filter?: string[],
+  output?: string,
 ): Promise<File[]> => {
-  // Do not search the following folders;
-  const excludes = ["node_modules", ".git"];
-  if (excludes.some((sub) => dir.includes(sub))) return;
+  if (dir === output || ["node_modules", ".git", ".cache"].includes(basename(dir))) return [];
 
   const direntGroup = await readdir(dir, { withFileTypes: true });
 
-  const files = await Promise.all(
-    direntGroup.map(async (dirent: Dirent) => {
-      const result = resolve(dir, dirent.name);
-      const extension = extname(result);
-      const fileName = basename(result).replace(extension, "");
-      const relativePath = result.replace(process.cwd(), "");
+  const files = await mapFiles(direntGroup, async (dirent) => {
+    const result = resolve(dir, dirent.name);
+    const extension = extname(result);
+    const fileName = basename(result).replace(extension, "");
+    const relativePath = result.replace(process.cwd(), "");
 
-      const lang =
-        fileName.indexOf(":") > 0 ? getLangFromFilename(fileName) : "en";
+    const lang = fileName.indexOf(":") > 0 ? getLangFromFilename(fileName) : "en";
 
-      const name = (
-        fileName.toLowerCase() == "index" || fileName.toLowerCase() == "readme"
-          ? relativePath.split("/")[relativePath.split("/").length - 2]
-          : fileName
-      ).toLowerCase();
+    const name = (
+      fileName.toLowerCase() == "index" || fileName.toLowerCase() == "readme"
+        ? relativePath.split("/")[relativePath.split("/").length - 2]
+        : fileName
+    ).toLowerCase();
 
-      if (dirent.isDirectory() && dirent.name.indexOf("_") !== 0) {
-        return getFileTree(result, filter);
-      } else if (filter.includes(extension)) {
-        const { birthtime } = statSync(result);
+    if (dirent.isDirectory() && dirent.name.indexOf("_") !== 0) {
+      return getFileTree(result, filter, output);
+    } else if (dirent.isFile() && (!filter || filter.includes(extension))) {
+      const { birthtime } = await stat(result);
 
-        return {
-          id: fileId(relativePath),
-          fileName: fileName.split(":")[0],
-          name,
-          relativePath,
-          created: birthtime,
-          path: result,
-          ext: extension,
-          language: lang,
-        };
-      }
-    })
-  );
+      return {
+        id: fileId(relativePath),
+        fileName: fileName.split(":")[0],
+        name,
+        relativePath,
+        created: birthtime,
+        path: result,
+        ext: extension,
+        language: lang,
+      };
+    }
+  });
 
-  return Array.prototype
-    .concat(...files)
-    .filter((r) => r !== null)
-    .filter((file) => file)
-    .filter((file) =>
-      filter ? (filter as string[]).includes(file.ext) : true
-    );
+  return files.flat().filter((file): file is File => Boolean(file));
 };
 
-export const getFiles = async (dir: string, ext: string): Promise<File[]> => {
-  const fileTree = await getFileTree(dir, [ext]);
-
-  const files = [];
-
-  const getParentId = (file: File) => {
-    const parentPath = file.relativePath.toLowerCase().replace('/readme.md','');
-   const parentId =  parentPath.split("/")[parentPath.split("/").length - 2];
-  
-  return parentId;
- }
-
-  await asyncForEach(fileTree, async (file: File) => {
-    const data = await getFileData(file.path);
-    if (file.fileName.indexOf("_") !== 0)
-      files.push({
-        ...file,
-        type: FileType.CONTENT,
-        data,
-        parent: getParentId(file),
-      });
-  });
-  return files;
+export const getFiles = async (dir: string, ext: string, output?: string): Promise<File[]> => {
+  const tree = await getFileTree(dir, [ext], output && resolve(output));
+  return mapFiles(
+    tree.filter((file) => !file.fileName.startsWith("_")),
+    async (file) => ({
+      ...file,
+      type: FileType.CONTENT,
+      data: await getFileData<string>(file.path),
+      parent: file.relativePath
+        .toLowerCase()
+        .replace(/\/readme\.md$/, "")
+        .split("/")
+        .slice(-2)[0],
+    }),
+  );
 };
 
 const filterArchive = (file: File): Archive[] => {
@@ -111,18 +88,10 @@ const filterArchive = (file: File): Archive[] => {
     if (!file.relativePath) {
       return file.archives;
     }
-    const parentUrl = file.relativePath
-      .split("/")
-      .filter(Boolean)
-      .slice(0, -1)
-      .join("-");
+    const parentUrl = file.relativePath.split("/").filter(Boolean).slice(0, -1).join("-");
 
     file.archives[0].children = file.archives[0].children.filter((child) => {
-      const childUrl = child.link
-        .split("/")
-        .filter(Boolean)
-        .slice(0, -2)
-        .join("-");
+      const childUrl = child.link.split("/").filter(Boolean).slice(0, -2).join("-");
       return childUrl == parentUrl;
     });
     return file.archives;
@@ -134,7 +103,7 @@ const filterArchive = (file: File): Archive[] => {
 export const buildHtml = async (
   file: File,
   args: buildHtmlArgs,
-  template = ""
+  template = "",
 ): Promise<string> => {
   const archives = filterArchive(file);
 
@@ -144,7 +113,7 @@ export const buildHtml = async (
       return {
         ...archive,
         children: archive.children.sort((a, b) =>
-          b.created > a.created ? 1 : a.created > b.created ? -1 : 0
+          b.created > a.created ? 1 : a.created > b.created ? -1 : 0,
         ),
       };
     }
@@ -183,23 +152,18 @@ export const makeLink = (path: string): string => {
     path
       .replace(process.cwd(), "")
       .toLowerCase()
-      .replace("readme", "index")
-      .replace(".md", ".html")
+      .replace(/(^|\/)readme(?=(:[^/]*)?\.md$)/, "$1index")
+      .replace(/\.md$/, ".html"),
   );
 
-  return uri.split("/")[uri.split("/").length - 1].replace(".html", "") !==
-    "index"
-    ? uri.replace(".html", "/index.html")
+  return uri.split("/")[uri.split("/").length - 1].replace(/\.html$/, "") !== "index"
+    ? uri.replace(/\.html$/, "/index.html")
     : uri;
 };
 
 export const getParentFile = (child: File, files: File[]): File | undefined => {
   const file = files.find(
-    (f) =>
-      f.home &&
-      f.name == child.parent &&
-      f.id !== child.id &&
-      f.language === child.language
+    (f) => f.home && f.name == child.parent && f.id !== child.id && f.language === child.language,
   );
 
   return file;

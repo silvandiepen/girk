@@ -122,23 +122,7 @@ export const templates: Record<string, string> = {
                 </div>
                 <ul class="archive-grid">
                     <% relatedPages.forEach(function(item) { %>
-                        <li class="archive-card<%= item.thumbnail ? ' archive-card--media' : '' %>" style="<%= item.meta.sectionStyle || '' %>">
-                            <a class="archive-card__link" href="<%= item.redirect || item.link %>">
-                                <% if (item.thumbnail) { %>
-                                    <span class="archive-card__media archive-card__media--image">
-                                        <img class="archive-card__image" src="<%= item.thumbnail %>" alt="" loading="lazy">
-                                    </span>
-                                <% } else if (item.icon) { %>
-                                    <%- renderIcon(item.icon, 'archive-card__media archive-card__media--icon', 'archive-card__icon') %>
-                                <% } %>
-                                <div class="archive-card__body">
-                                    <h3 class="archive-card__title"><%= item.title %></h3>
-                                    <% if (item.excerpt) { %>
-                                        <p class="archive-card__excerpt"><%- item.excerpt %></p>
-                                    <% } %>
-                                </div>
-                            </a>
-                        </li>
+                        <%- partials['related-card']({ item }).trim() %>
                     <% }) %>
                 </ul>
             </div>
@@ -514,6 +498,24 @@ export const templates: Record<string, string> = {
     </script>
 </body>
 </html>
+`,
+  "related-card": `                        <li class="archive-card<%= item.thumbnail ? ' archive-card--media' : '' %>" style="<%= item.meta.sectionStyle || '' %>">
+                            <a class="archive-card__link" href="<%= item.redirect || item.link %>">
+                                <% if (item.thumbnail) { %>
+                                    <span class="archive-card__media archive-card__media--image">
+                                        <img class="archive-card__image" src="<%= item.thumbnail %>" alt="" loading="lazy">
+                                    </span>
+                                <% } else if (item.icon) { %>
+                                    <%- renderIcon(item.icon, 'archive-card__media archive-card__media--icon', 'archive-card__icon') %>
+                                <% } %>
+                                <div class="archive-card__body">
+                                    <h3 class="archive-card__title"><%= item.title %></h3>
+                                    <% if (item.excerpt) { %>
+                                        <p class="archive-card__excerpt"><%- item.excerpt %></p>
+                                    <% } %>
+                                </div>
+                            </a>
+                        </li>
 `,
   "search": `<% if (has.search) { %>
     <div class="search-shell" hidden data-search-shell>

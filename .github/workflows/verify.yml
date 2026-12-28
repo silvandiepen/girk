@@ -12,7 +12,8 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Playwright 1.59 cannot install Chromium on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -42,3 +43,14 @@ jobs:
 
       - name: Run example builds
         run: npm run test:examples
+
+      - name: Check packed Node consumers
+        if: matrix.node-version == 24
+        run: node scripts/test-packed.mjs
+
+      - name: Check docs and browser interactions
+        if: matrix.node-version == 24
+        run: |
+          npm run build:docs
+          npx playwright install --with-deps chromium --only-shell
+          npx playwright test

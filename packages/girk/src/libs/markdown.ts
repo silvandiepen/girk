@@ -20,7 +20,7 @@ import type { NizelBlockNode, NizelRenderContext } from "nizel";
  */
 type NizelProcessor = (input: string) => Promise<{ html: string }>;
 
-let _processor: NizelProcessor | null = null;
+let processorPromise: Promise<NizelProcessor> | undefined;
 
 const importEsm = (
   process.env.VITEST
@@ -30,8 +30,12 @@ const importEsm = (
       ) => Promise<T>)
 );
 
-const getProcessor = async (): Promise<NizelProcessor> => {
-  if (_processor) return _processor;
+const getProcessor = () => processorPromise ??= initProcessor().catch((error) => {
+  processorPromise = undefined;
+  throw error;
+});
+
+const initProcessor = async (): Promise<NizelProcessor> => {
 
   const { useNizel } = await importEsm<typeof import("nizel")>("nizel");
   const { abbrPlugin } = await importEsm<typeof import("nizel-plugin-abbr")>("nizel-plugin-abbr");
@@ -58,7 +62,7 @@ const getProcessor = async (): Promise<NizelProcessor> => {
   const { tocPlugin } = await importEsm<typeof import("nizel-plugin-toc")>("nizel-plugin-toc");
   const { typographyPlugin } = await importEsm<typeof import("nizel-plugin-typography")>("nizel-plugin-typography");
 
-  _processor = useNizel({
+  return useNizel({
     anchors: true,
     safe: false,
     elements: {
@@ -117,7 +121,6 @@ const getProcessor = async (): Promise<NizelProcessor> => {
     ],
   });
 
-  return _processor;
 };
 
 /**

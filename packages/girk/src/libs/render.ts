@@ -1,12 +1,5 @@
-/**
- * EJS template rendering for Girky CLI.
- *
- * Self-contained — reads templates from girk-sdk's compiled registry
- * using filesystem access (CLI only, not for Workers).
- */
-
-import { existsSync } from "fs";
-import { join } from "path";
+import { templates, scripts } from "girk-sdk/templates";
+import { cacheRelatedCards } from "girk-sdk/page-index";
 
 /**
  * HTML-escape a string.
@@ -66,49 +59,14 @@ function compile(template: string): (data: Record<string, unknown>) => string {
   return (data: Record<string, unknown>) => fn({ ...data, __escape: escapeHtml });
 }
 
-const cache = new Map<string, (data: Record<string, unknown>) => string>();
+const cache = new Map<string, { source: string; render: ReturnType<typeof compile> }>();
 
 function getCompiled(name: string, source: string) {
-  if (!cache.has(name)) cache.set(name, compile(source));
-  return cache.get(name)!;
-}
-
-interface RegistryModule {
-  templates: Record<string, string>;
-  scripts: Record<string, string>;
-}
-
-/**
- * Resolve and load girk-sdk template registry.
- */
-function loadRegistryFromDisk(): RegistryModule {
-  const candidates = [
-    join(__dirname, "../../../girk-sdk/dist/libs/templates/registry.js"),
-    join(__dirname, "../../../node_modules/girk-sdk/dist/libs/templates/registry.js"),
-    join(__dirname, "../../../../node_modules/girk-sdk/dist/libs/templates/registry.js"),
-  ];
-
-  for (const candidate of candidates) {
-    if (existsSync(candidate)) {
-      try {
-        // Node 22+ supports require() for ESM (experimental)
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const mod = require(candidate) as RegistryModule;
-        if (mod.templates) return mod;
-      } catch {
-        continue;
-      }
-    }
-  }
-
-  throw new Error("Could not resolve girk-sdk template registry. Ensure girk-sdk is installed and built.");
-}
-
-let _registry: RegistryModule | null = null;
-
-function loadRegistry() {
-  if (_registry) return;
-  _registry = loadRegistryFromDisk();
+  const cached = cache.get(name);
+  if (cached?.source === source) return cached.render;
+  const render = compile(source);
+  cache.set(name, { source, render });
+  return render;
 }
 
 /**
@@ -146,6 +104,21 @@ function renderIcon(
   return out;
 }
 
+type PartialRenderer = (data: Record<string, unknown>) => string;
+
+function buildPartials(allTemplates: Record<string, string>) {
+  const partials: Record<string, PartialRenderer> = {};
+  for (const [name, source] of Object.entries(allTemplates)) {
+    if (name === "page") continue;
+    partials[name] = (data) =>
+      getCompiled(name, source)({ ...data, data, partials, scripts, formatDate, renderIcon });
+  }
+  return partials;
+}
+
+const defaultPartials = buildPartials(templates);
+defaultPartials["related-card"] = cacheRelatedCards(defaultPartials["related-card"]);
+
 /**
  * Render a full page using EJS templates.
  */
@@ -154,22 +127,12 @@ export function renderEjs(
   templateName = "page",
   customTemplates?: Record<string, string>
 ): string {
-  loadRegistry();
-
-  const allTemplates = { ..._registry!.templates, ...customTemplates };
+  const allTemplates = customTemplates ? { ...templates, ...customTemplates } : templates;
   const source = allTemplates[templateName];
 
   if (!source) throw new Error(`Template "${templateName}" not found`);
 
-  const scripts = _registry!.scripts;
-
-  // Build partials
-  const partials: Record<string, (d: Record<string, unknown>) => string> = {};
-  for (const [name, src] of Object.entries(allTemplates)) {
-    if (name === "page") continue;
-    partials[name] = (d) =>
-      getCompiled(name, src as string)({ ...d, data: d, partials, scripts, formatDate, renderIcon });
-  }
+  const partials = customTemplates ? buildPartials(allTemplates) : defaultPartials;
 
   const enhancedData = { ...data, data, partials, scripts, formatDate, renderIcon };
   return getCompiled(templateName, source)(enhancedData);
