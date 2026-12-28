@@ -1,6 +1,6 @@
 {
   "name": "girky",
-  "version": "1.31.12",
+  "version": "1.32.0",
   "description": "Create a Girk site from Markdown",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -91,7 +91,7 @@
     "@sil/args": "^0.0.6",
     "@sil/case": "^0.0.5",
     "cli-block": "^1.4.1",
-    "girk-sdk": "1.31.12",
+    "girk-sdk": "1.32.0",
     "iconator": "^0.3.2",
     "kleur": "^4.1.5",
     "nizel": "^0.1.12",

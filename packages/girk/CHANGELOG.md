@@ -1,3 +1,15 @@
+# [1.32.0](https://github.com/silvandiepen/girk/compare/v1.31.12...v1.32.0) (2026-12-28)
+
+
+### Bug Fixes
+
+* **girk:** link tag archive cards to generated articles and redirects ([7db6e86](https://github.com/silvandiepen/girk/commit/7db6e861df6586e66e1b7ed8f3c2162007871e7e))
+
+
+### Features
+
+* **girk:** speed up related pages and repair Node package output ([99f04a6](https://github.com/silvandiepen/girk/commit/99f04a6505a19b2e97614f4142959ed68408d1b7))
+
 ## [1.31.12](https://github.com/silvandiepen/girk/compare/v1.31.11...v1.31.12) (2026-10-30)
 
 
