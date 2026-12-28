@@ -175,7 +175,8 @@ describe("SDK output contract", () => {
       const tag = result.files.find((file) => file.path === "/tag/guide/index.html");
       expect(tag?.content).toMatch(/^<!DOCTYPE html>/i);
       expect(tag?.content).toContain("#guide");
-      expect(tag?.content).toContain('href="/guide/index.html"');
+      expect(tag?.content).toContain('class="archive-card__link" href="/guide/index.html"');
+      expect(tag?.content).not.toContain('href="undefined"');
     }
   });
 

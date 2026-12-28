@@ -129,6 +129,9 @@ test("example-recipes builds checklist-driven recipe pages", async () => {
 
   const home = await read("apps/example-recipes/public/index.html");
   const recipes = await read("apps/example-recipes/public/recipes/index.html");
+  const dessert = await read("apps/example-recipes/public/tag/dessert/index.html");
+  assert.doesNotMatch(dessert, /href="undefined"/);
+  assert.ok(dessert.includes('class="archive-card__link" href="/recipes/dessert/tiramisu/index.html"'));
   const breakfast = await read("apps/example-recipes/public/recipes/breakfast/index.html");
   const bolognese = await read(
     "apps/example-recipes/public/recipes/pasta/spaghetti-bolognese/index.html"

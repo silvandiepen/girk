@@ -3,7 +3,7 @@ import { isHidden } from "@/libs/helpers";
 
 import { Payload, File, FileType, Tag, Language, ArchiveType } from "../types";
 import { createPage } from "./page";
-import { fileId } from "./files";
+import { fileId, makePath } from "./files";
 
 import { blockMid } from "cli-block";
 
@@ -81,7 +81,11 @@ export const createTagPages = async (payload: Payload): Promise<Payload> => {
         {
           name: tag.name,
           type: ArchiveType.ARTICLES,
-          children: archive,
+          children: archive.map((item) => ({
+            ...item,
+            link: makePath(item),
+            redirect: item.meta?.redirect || null,
+          })),
         },
       ],
       html: `<h1>#${tag.name}</h1>`,

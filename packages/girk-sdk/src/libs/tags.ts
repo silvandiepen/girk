@@ -1,8 +1,8 @@
 import { asyncForEach } from "@/libs/utils";
 import { isHidden } from "@/libs/helpers";
 
-import { Payload, File, FileType, Tag } from "@/types";
-import { fileId } from "./files";
+import { Payload, File, FileType, Tag, ArchiveType } from "@/types";
+import { fileId, makePath } from "./files";
 
 /*
  *  Tags
@@ -78,8 +78,12 @@ export const createTagPages = async (payload: Payload): Promise<Payload & { _sdk
       archives: [
         {
           name: tag.name,
-          type: "articles" as any,
-          children: archive,
+          type: ArchiveType.ARTICLES,
+          children: archive.map((item) => ({
+            ...item,
+            link: makePath(item),
+            redirect: item.meta?.redirect || null,
+          })),
         },
       ],
       html: `<h1>#${tag.name}</h1>`,
