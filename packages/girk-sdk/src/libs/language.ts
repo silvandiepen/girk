@@ -62,14 +62,13 @@ export const getLanguageName = (lang: Language) => {
 
 export const getLanguageMenu = (
   payload: Payload,
-  file: File
+  file: File,
+  byId: ReadonlyMap<string, File>
 ): LanguageMenuItem[] => {
   const menu = [];
 
   payload.languages.forEach((lang: Language) => {
-    const altPage = payload.files.find(
-      (f) => f.id == file.id.replace(`${file.language}-`, `${lang}-`)
-    );
+    const altPage = byId.get(file.id.replace(`${file.language}-`, `${lang}-`));
 
     const link = altPage
       ? `${makePath(altPage)}`

@@ -9,6 +9,7 @@
  */
 
 import { templates, scripts } from "./templates/registry";
+import { cacheRelatedCards } from "./page-index";
 import { formatDate } from "./formatDate";
 import { renderIcon } from "./renderIcon";
 
@@ -88,35 +89,30 @@ function compile(template: string): (data: Record<string, unknown>) => string {
   return (data: Record<string, unknown>) => fn({ ...data, __escape: escapeHtml });
 }
 
-/** Compiled template cache. */
-const cache = new Map<string, (data: Record<string, unknown>) => string>();
+const cache = new Map<string, { source: string; render: ReturnType<typeof compile> }>();
 
-/**
- * Get a compiled template, using cache if available.
- */
 function getCompiled(name: string, source: string) {
-  if (!cache.has(name)) {
-    cache.set(name, compile(source));
-  }
-  return cache.get(name)!;
+  const cached = cache.get(name);
+  if (cached?.source === source) return cached.render;
+  const render = compile(source);
+  cache.set(name, { source, render });
+  return render;
 }
 
-/**
- * Build the partials object.
- * Each key is a template name, each value is a render function.
- */
-function buildPartials(
-  allTemplates: Record<string, string>
-): Record<string, (data: Record<string, unknown>) => string> {
-  const partials: Record<string, (data: Record<string, unknown>) => string> = {};
+type PartialRenderer = (data: Record<string, unknown>) => string;
 
+function buildPartials(allTemplates: Record<string, string>) {
+  const partials: Record<string, PartialRenderer> = {};
   for (const [name, source] of Object.entries(allTemplates)) {
-    if (name === "page") continue; // page is the top-level template, not a partial
-    partials[name] = (data) => getCompiled(name, source)({ ...data, data, partials, scripts, formatDate, renderIcon });
+    if (name === "page") continue;
+    partials[name] = (data) =>
+      getCompiled(name, source)({ ...data, data, partials, scripts, formatDate, renderIcon });
   }
-
   return partials;
 }
+
+const defaultPartials = buildPartials(templates);
+defaultPartials["related-card"] = cacheRelatedCards(defaultPartials["related-card"]);
 
 /**
  * Render a full page using EJS templates.
@@ -130,14 +126,14 @@ export function renderEjs(
   templateName = "page",
   customTemplates?: Record<string, string>
 ): string {
-  const allTemplates = { ...templates, ...customTemplates };
+  const allTemplates = customTemplates ? { ...templates, ...customTemplates } : templates;
   const source = allTemplates[templateName];
 
   if (!source) {
     throw new Error(`Template "${templateName}" not found`);
   }
 
-  const partials = buildPartials(allTemplates);
+  const partials = customTemplates ? buildPartials(allTemplates) : defaultPartials;
 
   const enhancedData = {
     ...data,

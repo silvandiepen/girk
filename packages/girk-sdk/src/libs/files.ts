@@ -102,13 +102,13 @@ export const makeLink = (path: string, virtualRoot = ""): string => {
     path
       .replace(virtualRoot, "")
       .toLowerCase()
-      .replace("readme", "index")
-      .replace(".md", ".html")
+      .replace(/(^|\/)readme(?=(:[^/]*)?\.md$)/, "$1index")
+      .replace(/\.md$/, ".html")
   );
 
-  return uri.split("/")[uri.split("/").length - 1].replace(".html", "") !==
+  return uri.split("/")[uri.split("/").length - 1].replace(/\.html$/, "") !==
     "index"
-    ? uri.replace(".html", "/index.html")
+    ? uri.replace(/\.html$/, "/index.html")
     : uri;
 };
 

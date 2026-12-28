@@ -1,4 +1,4 @@
-import { Payload } from "@/types";
+import { Payload, Settings } from "@/types";
 import {
   blockLine,
   blockLineError,
@@ -34,7 +34,7 @@ export const generateSocials = async (payload: Payload): Promise<Payload> => {
   return { ...payload, socials };
 };
 
-export const getSocials = (config: Payload["settings"]["config"]): Social[] => {
+export const getSocials = (config: Settings["config"]): Social[] => {
   if (!config.socials) return [];
 
   const socials: Social[] = [];

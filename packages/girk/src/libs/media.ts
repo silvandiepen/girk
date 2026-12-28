@@ -1,12 +1,9 @@
-import { join, extname, basename, resolve } from "path";
-import { copyFile, existsSync, lstatSync } from "fs";
-import { copy, writeFile, copySync } from "fs-extra";
-import { blockLineError, blockLineSuccess } from "cli-block";
-import sharp from "sharp";
-
-import { getFileTree } from "../libs/files";
+import { join, basename } from "node:path";
+import { existsSync } from "node:fs";
+import { cp } from "node:fs/promises";
+import { blockLineSuccess } from "cli-block";
+import { getFileTree } from "./files";
 import { File, Payload } from "../types";
-import { asyncForEach, createDir } from "@/libs/utils";
 import { getSVGData } from "./svg";
 
 export const getThumbnail = (file: File): string | null => {
@@ -24,96 +21,37 @@ export const getSvgThumbnail = async (thumb: string): Promise<string> => {
   return svgData;
 };
 
-export const createThumbnails = async (payload: Payload): Promise<Payload> => {
-  await asyncForEach(payload.files, async (file) => {
-    await createThumbnail(file);
-  });
-
-  return payload;
-};
-
-export const resizeImage = async (image: string): Promise<void> => {
-  const imageUrl = join(process.cwd(), image);
-  const exists = existsSync(imageUrl);
-
-  if (!exists) {
-    blockLineError(`${image} does not exist`);
-    return;
-  }
-  const ext = extname(image);
-
-  const path = join(
-    process.cwd(),
-    ".cache",
-    image.replace(ext, `.thumb${ext}`)
-  );
-
-  const thumbExists = existsSync(path);
-  if (thumbExists) return;
-
-  const imageExists = existsSync(imageUrl);
-  if (imageExists) {
-    await sharp(imageUrl)
-      .resize({ width: 640 })
-      .toBuffer()
-      .then(async (data) => {
-        await createDir(path.replace(basename(path), ""));
-        await writeFile(path, data);
-        blockLineSuccess(`created ${image} thumbnail`);
-      });
-  } else {
-    blockLineError(`${imageUrl} does not exist`);
-  }
-};
-
-export const createThumbnail = async (file: File): Promise<any> => {
-  if (file.meta.image) {
-    const ext = extname(file.meta.image);
-    if (ext === ".jpg" || ext === ".png") resizeImage(file.meta.image);
-  }
-
-  if (file.meta.thumbnail) {
-    const ext = extname(file.meta.thumbnail);
-    if (ext === ".jpg" || ext === ".png") resizeImage(file.meta.thumbnail);
-  }
-};
-
+// Templates reference the original asset or an explicit thumbnail. Never resize
+// every source into an unused .cache directory.
 export const getMedia = async (payload: Payload): Promise<File[]> => {
-  let mediaFiles: File[] = [];
-  await asyncForEach(["assets", "media"], async (folder: string) => {
-    const exists = existsSync(join(process.cwd(), folder));
-
-    if (exists) {
-      await copy(
-        join(process.cwd(), folder),
-        join(payload.settings.output, folder)
-      )
-        .then(() => blockLineSuccess(`Copied ${folder} folder`))
-        .catch((err) => console.error(err));
-
-      mediaFiles = [
-        ...(await getFileTree(join(process.cwd(), folder), [
-          ".svg",
-          ".png",
-          ".jpg",
-          ".jpeg",
-          ".gif",
-          ".mp3",
-          ".wav",
-          ".otf",
-          ".ttf",
-          ".woff",
-        ])),
-      ];
-    }
-  });
+  const mediaFiles: File[] = [];
+  for (const folder of ["assets", "media"]) {
+    const source = join(process.cwd(), folder);
+    if (!existsSync(source)) continue;
+    await cp(source, join(payload.settings.output, folder), { recursive: true });
+    blockLineSuccess(`Copied ${folder} folder`);
+    mediaFiles.push(
+      ...(await getFileTree(source, [
+        ".svg",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp",
+        ".avif",
+        ".mp3",
+        ".wav",
+        ".otf",
+        ".ttf",
+        ".woff",
+        ".woff2",
+      ])),
+    );
+  }
   return mediaFiles;
 };
 
-export const getLogo = async (
-  payload: Payload,
-  media: File[]
-): Promise<File | null> => {
+export const getLogo = async (payload: Payload, media: File[]): Promise<File | null> => {
   let logo: File;
 
   // Find Logo
@@ -133,9 +71,7 @@ export const getLogo = async (
       blockLineSuccess(`found logo ${logo.relativePath}`);
     }
   } else {
-    const logoFile = media.find((m) =>
-      m.relativePath.includes(payload.project.logo)
-    );
+    const logoFile = media.find((m) => m.relativePath.includes(payload.project.logo));
 
     if (logoFile) {
       logo = logoFile;
@@ -166,26 +102,11 @@ export const copyToAssets = async (payload: Payload): Promise<void> => {
 
   if (!copyFiles) return;
 
-  await asyncForEach(toArray(copyFiles), async (file) => {
-    const assets = assetFolder();
-
-    const input = join(process.cwd(), file);
-    const output = join(payload.settings.output, assets, basename(file));
-
-    try {
-      await createDir(output.replace(basename(output), ""));
-
-      if (lstatSync(file).isDirectory()) {
-        copySync(input, output, { overwrite: true });
-      } else {
-        copyFile(input, output, (err) => {
-          if (err) throw err;
-        });
-      }
-
-      blockLineSuccess(`${file} copied to ${assets}/${basename(file)}`);
-    } catch (err) {
-      blockLineError(err);
-    }
-  });
+  const folder = assetFolder();
+  for (const file of toArray(copyFiles)) {
+    await cp(join(process.cwd(), file), join(payload.settings.output, folder, basename(file)), {
+      recursive: true,
+    });
+    blockLineSuccess(`${file} copied to ${folder}/${basename(file)}`);
+  }
 };

@@ -113,11 +113,11 @@ const getProjectConfig = (meta: Meta): Project => {
   return project;
 };
 
-export const getProjectData = async (files: File[]): Promise<Project> => {
+export const getProjectData = async (files: File[], settings?: Arguments): Promise<Project> => {
   const project: Project = {};
 
   // First set the argumnets from the config file
-  const config = await getConfig();
+  const config = settings ?? await getConfig();
   if (config) {
     const projectMeta = getProjectConfig(config);
     Object.keys(projectMeta).forEach((key) => {

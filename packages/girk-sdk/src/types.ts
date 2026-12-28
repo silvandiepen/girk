@@ -35,6 +35,7 @@ export interface Project {
   script?: string | string[] | ProjectScriptEntry[];
   scriptModule?: string | string[];
   groupTags?: boolean;
+  relatedPagesLimit?: number | string;
   copyFiles?: string | string[];
   search?: boolean;
   searchSharding?: ProjectSearchSharding;
@@ -123,7 +124,6 @@ export interface Payload extends Settings {
   searchIndex?: Record<string, unknown>;
   searchShards?: SearchShard[];
   searchManifest?: SearchManifest;
-  _sdkBuiltPages?: Page[];
   _sdkTagPages?: File[];
   _sdkStyleResult?: { style: Style; cssContent: string };
 }
@@ -228,7 +228,7 @@ export interface buildHtmlArgs {
   relatedPages?: File[];
   parentPage?: File;
   searchContext?: SearchContext;
-  config: Payload["settings"]["config"];
+  config: Settings["config"];
   has: {
     table: boolean;
     header: boolean;
@@ -271,9 +271,15 @@ export interface GirkInputFile {
   created?: Date;
 }
 
+// Keep the Node Buffer contract while allowing non-Node SDK consumers to
+// typecheck without importing Node globals into their browser or Worker app.
+type AssetBytes = typeof globalThis extends { Buffer: new (...args: never[]) => infer Bytes }
+  ? Bytes
+  : Uint8Array;
+
 export interface GirkInputAsset {
   path: string;
-  content: string | Buffer;
+  content: string | AssetBytes;
   contentType?: string;
 }
 
@@ -287,7 +293,7 @@ export interface GirkBuildInput {
 
 export interface GirkOutputFile {
   path: string;
-  content: string | Buffer;
+  content: string | AssetBytes;
   contentType: string;
 }
 

@@ -82,7 +82,7 @@ export const generateArchives = async (payload: Payload): Promise<Payload> => {
         /*
          * Inherit the parents type on each child
          */
-        if (file.parent && !file.meta?.type) {
+        if (archiveType && file.parent && !file.meta?.type) {
           const parent = payload.files.find((parentFile) => {
             if (!parentFile.home) return false;
             return (

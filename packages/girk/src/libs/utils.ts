@@ -1,9 +1,8 @@
-import { existsSync } from "node:fs";
 import { access, mkdir, readFile } from "node:fs/promises";
 
 export async function asyncForEach<T>(
   array: T[],
-  callback: (item: T, index: number, original: T[]) => unknown | Promise<unknown>
+  callback: (item: T, index: number, original: T[]) => unknown | Promise<unknown>,
 ): Promise<void> {
   for (let index = 0; index < array.length; index += 1) {
     await callback(array[index], index, array);
@@ -56,13 +55,21 @@ export function renamePath(originalPath: string, rename: string): string {
 }
 
 export async function createDir(dir: string): Promise<void> {
-  try {
-    if (!existsSync(dir)) {
-      await mkdir(dir, { recursive: true });
+  await mkdir(dir, { recursive: true });
+}
+
+// Keep descriptor and memory usage bounded while preserving the discovery order.
+export async function mapFiles<T, R>(items: T[], transform: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next++;
+      out[index] = await transform(items[index]);
     }
-  } catch (error) {
-    console.error(error);
   }
+  await Promise.all(Array.from({ length: Math.min(8, items.length) }, worker));
+  return out;
 }
 
 export async function getFileData<T = string>(filePath: string): Promise<T> {

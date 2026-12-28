@@ -1,7 +1,7 @@
 {
   "name": "girk-sdk",
   "version": "1.31.12",
-  "description": "Girk SDK — build static sites from in-memory data",
+  "description": "Girk SDK for building static sites from in-memory data",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
@@ -12,10 +12,35 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./page-index": {
+      "types": "./dist/libs/page-index.d.ts",
+      "default": "./dist/libs/page-index.js"
+    },
+    "./templates": {
+      "types": "./dist/libs/templates/registry.d.ts",
+      "default": "./dist/libs/templates/registry.js"
+    },
+    "./project-paths": {
+      "types": "./dist/libs/project-paths.d.ts",
+      "default": "./dist/libs/project-paths.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "page-index": [
+        "dist/libs/page-index.d.ts"
+      ],
+      "templates": [
+        "dist/libs/templates/registry.d.ts"
+      ],
+      "project-paths": [
+        "dist/libs/project-paths.d.ts"
+      ]
     }
   },
   "scripts": {
-    "build": "tsc && tsc-alias",
+    "build": "tsc && tsc-alias --resolve-full-paths",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint src --tsconfig tsconfig.json",

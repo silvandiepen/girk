@@ -42,3 +42,14 @@ jobs:
 
       - name: Run example builds
         run: npm run test:examples
+
+      - name: Check packed Node consumers
+        if: matrix.node-version == 24
+        run: node scripts/test-packed.mjs
+
+      - name: Check docs and browser interactions
+        if: matrix.node-version == 24
+        run: |
+          npm run build:docs
+          npx playwright install --with-deps chromium --only-shell
+          npx playwright test

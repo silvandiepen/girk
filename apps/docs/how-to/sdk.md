@@ -21,7 +21,7 @@ Girk can be used as an SDK to build sites from in-memory data, without any files
 npm install girky
 ```
 
-Or install the SDK only (no CLI):
+You can also install the standalone SDK and import from `girk-sdk`.
 
 ```bash
 npm install girk-sdk
@@ -30,7 +30,7 @@ npm install girk-sdk
 ## Basic usage
 
 ```ts
-import { build } from "girky";
+import { build } from "girky/sdk";
 
 const result = await build({
   files: [
@@ -122,7 +122,7 @@ The `build()` function returns a `GirkBuildResult`:
 
 ## What you get
 
-The SDK produces the same output as the CLI:
+The SDK generates these parts of a site in memory.
 
 - Rendered HTML pages from your Markdown
 - Generated CSS from the built-in stylesheet
@@ -136,8 +136,18 @@ The SDK produces the same output as the CLI:
 ## What the SDK does NOT do
 
 - Read or write files to disk
-- Process images (no sharp)
+- Generate favicons from PNG files
 - Fetch remote data sources
 - Show terminal output
 
 If you need these features, use the CLI (`npx girky`) or add your own adapters around the SDK output.
+
+## Related pages
+
+By default an article links to every visible sibling in its section and language. Large sections repeat those links on each page. To display up to six, add the following to `girk.config.json` or use it as the SDK's `config` object.
+
+```json
+{ "project": { "relatedPagesLimit": 6 } }
+```
+
+Set the limit to zero to hide the section. The same setting is available as `projectRelatedPagesLimit` in Markdown frontmatter.

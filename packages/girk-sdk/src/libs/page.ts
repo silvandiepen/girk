@@ -4,18 +4,15 @@ import {
   Payload,
   File,
   Page,
-  Meta,
   buildHtmlArgs,
   MenuItem,
   Project,
   Language,
 } from "@/types";
 import { getLanguageMenu, getDefaultLanguage } from "@/libs/language";
-import { makePath, buildHtml, getParentFile } from "./files";
-import { getExcerpt } from "./helpers";
-import { isHidden } from "./helpers";
+import { makePath, buildHtml } from "./files";
+import { getPageContext } from "./page-index";
 import { getSearchContext, hasSearchEnabled } from "./search";
-import { buildSectionStyle } from "./section-style";
 
 import { getThumbnail } from "./media";
 
@@ -66,56 +63,6 @@ const hasMath = (html: string) =>
 
 const hasDiagrams = (html: string) =>
   /\bclass="[^"]*\bmermaid\b/.test(html);
-
-const getParentPage = (file: File, files: File[]): File | undefined =>
-  files.find(
-    (candidate) =>
-      candidate.home &&
-      candidate.name == file.parent &&
-      candidate.id !== file.id &&
-      candidate.language === file.language
-  );
-
-const getRelatedPages = (file: File, files: File[]): File[] => {
-  if (file.home) return [];
-
-  const parentPage = getParentPage(file, files);
-  if (!parentPage) return [];
-
-  return files
-    .filter(
-      (candidate) =>
-        candidate.parent == file.parent &&
-        candidate.id !== file.id &&
-        !candidate.home &&
-        !candidate.name.startsWith("-") &&
-        candidate.language === file.language &&
-        !isHidden(candidate.meta)
-    )
-    .map((candidate): File => {
-      const meta: Meta = candidate.meta || {};
-
-      return {
-        ...candidate,
-        link: makePath(candidate),
-        excerpt: getExcerpt(candidate),
-        meta: {
-          ...meta,
-          sectionStyle: buildSectionStyle(meta),
-        },
-      };
-    })
-    .sort((a, b) => (a.meta?.order || 999) - (b.meta?.order || 999));
-};
-
-const subtitle = (file: File, payload: Payload): string => {
-  if (!file.home) {
-    const parent = getParentFile(file, payload.files);
-    return parent?.title || "";
-  } else {
-    return "";
-  }
-};
 
 const getProjectByLanguage = (
   project: Project,
@@ -168,8 +115,12 @@ export const buildPage = async (
 
   const menu = payload.menu ? menuStatus(payload.menu) : [];
   const project = getProjectByLanguage(payload.project || {}, currentLanguage);
-  const parentPage = getParentPage(file, payload.files);
-  const relatedPages = getRelatedPages(file, payload.files);
+  const { byId, parentPage, relatedPages } = getPageContext(
+    payload.files,
+    file,
+    makePath,
+    project.relatedPagesLimit
+  );
   const pageFeatureHtml = getPageFeatureHtml(file, relatedPages);
   const favicons = payload.favicons;
   const tags = payload.tags
@@ -195,9 +146,9 @@ export const buildPage = async (
     contentOnly: false,
     showContentImage: file.meta?.image && file.meta?.type !== "photo",
     homeLink: file.language == getDefaultLanguage() ? "/" : `/${file.language}`,
-    langMenu: getLanguageMenu(payload, file),
+    langMenu: getLanguageMenu(payload, file, byId),
     language: currentLanguage,
-    subtitle: subtitle(file, payload),
+    subtitle: file.home ? "" : parentPage?.title || "",
     components: [],
     socials: payload.socials,
     parentPage,

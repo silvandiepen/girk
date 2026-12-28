@@ -31,13 +31,7 @@
     "provenance": true
   },
   "dependencies": {
-    "girk-sdk": "latest",
-    "@sil/args": "^0.0.6",
-    "cli-block": "^1.4.1",
-    "express": "^4.18.2",
-    "fs-extra": "^11.1.0",
-    "iconator": "^0.3.2",
-    "kleur": "^4.1.5",
-    "sharp": "^0.31.3"
-  }
+    "girk-sdk": "1.31.12"
+  },
+  "private": true
 }
