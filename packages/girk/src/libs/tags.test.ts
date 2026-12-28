@@ -35,6 +35,13 @@ describe("tag pages", () => {
       meta: { tags: ["documentation"] },
     });
 
+    const redirectFile = createFile({
+      id: "moved",
+      path: "/tmp/old.md",
+      parent: "guide",
+      meta: { tags: ["documentation"], redirect: "/new/" },
+    });
+
     const hiddenFile = createFile({
       id: "hidden",
       name: "hidden",
@@ -44,7 +51,7 @@ describe("tag pages", () => {
     });
 
     const payload = {
-      files: [visibleFile, hiddenFile],
+      files: [visibleFile, redirectFile, hiddenFile],
       tags: [
         {
           name: "documentation",
@@ -67,7 +74,10 @@ describe("tag pages", () => {
       {
         name: "documentation",
         type: ArchiveType.ARTICLES,
-        children: [visibleFile],
+        children: [
+          { ...visibleFile, link: "/tmp/file/index.html", redirect: null },
+          { ...redirectFile, link: "/tmp/old/index.html", redirect: "/new/" },
+        ],
       },
     ]);
   });
